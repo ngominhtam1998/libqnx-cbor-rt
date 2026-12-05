@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>libqnx-cbor-rt — Zero-Allocation RFC 8949 CBOR &amp; RFC 9052 COSE-MAC0 for QNX 8.0</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234F46E5'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='700' font-size='11' fill='%23FFFFFF'%3EQC8%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+    <header class="rfc-masthead">
+        <div class="masthead-inner">
+            <div class="masthead-top">
+                <div class="brand-block">
+                    <div class="brand-mark">QCB8</div>
+                    <div>
+                        <div class="brand-title-row">
+                            <h1 class="brand-title">libqnx-cbor-rt</h1>
+                            <span class="pill pill-indigo">RFC 8949 · RFC 9052</span>
+                            <span class="pill pill-emerald">0 Heap Allocs · C99</span>
+                            <span class="pill pill-slate">QNX Neutrino 8.0 Port</span>
+                        </div>
+                        <p class="brand-sub">Zero-Allocation Canonical CBOR &amp; COSE-MAC0 (HMAC-SHA256) Wire-Protocol Library + Zero-Copy <code>MsgSendv</code> IPC Bridge</p>
+                    </div>
+                </div>
+                <div class="masthead-actions">
+                    <span class="pill pill-emerald" id="parityBadge">100% C11 ↔ JS Wire Parity</span>
+                    <a class="link-btn" href="https://github.com/ngominhtam1998/libqnx-cbor-rt" target="_blank" rel="noopener">GitHub MIT Repo ↗</a>
+                </div>
+            </div>
+            <nav class="nav-tabs" role="tablist" aria-label="Protocol Lab Views">
+                <button class="tab-btn active" role="tab" aria-selected="true" data-view="wire"><span class="tab-num">01</span>Wire Encoder &amp; Inspector</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-view="tamper"><span class="tab-num">02</span>1-Bit COSE Tamper Lab</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-view="conformance"><span class="tab-num">03</span>RFC 8949 &amp; Fuzz Matrix</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-view="bench"><span class="tab-num">04</span>C11 Benchmarks &amp; MsgSendv</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-view="port"><span class="tab-num">05</span>QNX 8.0 Port Guide</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- VIEW 1: LIVE WIRE ENCODER & INSPECTOR -->
+        <section id="view-wire" class="view-panel active">
+            <div class="section-header">
+                <div>
+                    <div class="section-kicker">RFC 8949 §4.2.1 Deterministic Encoding + RFC 9052 Tag 17</div>
+                    <h2 class="section-title">Live CBOR + COSE-MAC0 Wire Encoder &amp; Byte-Level Inspector</h2>
+                    <p class="section-desc">Edit realistic QNX 8.0 telemetry frames to inspect bit-exact canonical RFC 8949 wire encoding, preferred IEEE-754 float16 compression, and authenticated COSE-MAC0 HMAC-SHA256 framing.</p>
+                </div>
+                <span class="pill pill-indigo" id="wireC11MatchPill">Native C11 Exact Match</span>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Minified JSON Size</div>
+                    <div class="kpi-value" id="kpiJsonBytes">--</div>
+                    <div class="kpi-sub">Unauthenticated UTF-8 text</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Canonical CBOR Size</div>
+                    <div class="kpi-value indigo" id="kpiCborBytes">--</div>
+                    <div class="kpi-sub">Shortest int + IEEE float16</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Wire Size Savings</div>
+                    <div class="kpi-value emerald" id="kpiSavingsPct">--</div>
+                    <div class="kpi-sub" id="kpiSavedBytes">Smaller than minified JSON</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">COSE-MAC0 Envelope</div>
+                    <div class="kpi-value amber" id="kpiCoseBytes">--</div>
+                    <div class="kpi-sub" id="kpiCoseDelta">Includes 32B HMAC-SHA256</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Heap Allocations</div>
+                    <div class="kpi-value emerald">0 B</div>
+                    <div class="kpi-sub">Stack-only · Depth ≤ 16</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-head">
+                        <h3 class="card-title">QNX Telemetry Payload &amp; COSE-MAC0 Parameters</h3>
+                        <span class="pill pill-slate">Live Encoder</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="preset-bar" id="presetBar">
+                            <button class="btn active" data-preset="can_brake">CAN-FD Brake Frame</button>
+                            <button class="btn" data-preset="surgical_pose">Surgical 6-DoF Pose</button>
+                            <button class="btn" data-preset="aps_stats">APS 4-Partition Stats</button>
+                            <button class="btn" data-preset="lidar_compact">Dense IMU Burst (-54%)</button>
+                        </div>
+                        <label class="field-label" for="jsonInput">Telemetry JSON Input (edit live to re-encode)</label>
+                        <textarea id="jsonInput" class="code-input" spellcheck="false"></textarea>
+                        <div id="jsonError" class="error-banner"></div>
+
+                        <div class="inline-fields">
+                            <div>
+                                <label class="field-label" for="aadInput">External AAD (bound into MAC)</label>
+                                <input id="aadInput" class="text-input" type="text" value="qnx8-rt">
+                            </div>
+                            <div>
+                                <label class="field-label" for="kidInput">Optional Key ID (kid, empty = {})</label>
+                                <input id="kidInput" class="text-input" type="text" value="" placeholder="e.g. ecu-can0-k1">
+                            </div>
+                        </div>
+                        <label class="field-label" for="keyInput">256-Bit HMAC Key (Hex — RFC 9052 mac0-01 key default)</label>
+                        <input id="keyInput" class="text-input" type="text" value="849b57219dae48de646d07dbb533566e976686457c1491be3a76dcea6c427188">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 class="card-title">Color-Coded RFC 8949 Canonical CBOR Wire Breakdown</h3>
+                            <span class="mono" id="cborByteCountLabel">0 bytes</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="legend-row">
+                                <span class="legend-chip"><span class="swatch" style="background:#4f46e5"></span>Map / Array (M4/M5)</span>
+                                <span class="legend-chip"><span class="swatch" style="background:#d97706"></span>Text / Bytes (M2/M3)</span>
+                                <span class="legend-chip"><span class="swatch" style="background:#0284c7"></span>Integer (M0/M1)</span>
+                                <span class="legend-chip"><span class="swatch" style="background:#059669"></span>Float16 / Bool (M7)</span>
+                                <span class="legend-chip"><span class="swatch" style="background:#7c3aed"></span>Semantic Tag (M6)</span>
+                            </div>
+                            <div class="hex-tape" id="cborHexTape" aria-label="Canonical CBOR Hex Tape"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 class="card-title">Sealed RFC 9052 COSE-MAC0 Envelope (Tag 17 · HMAC-SHA256)</h3>
+                            <button class="btn btn-emerald" id="sendToTamperBtn">Inspect in 1-Bit Tamper Lab →</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="legend-row">
+                                <span class="legend-chip"><span class="swatch" style="background:#7c3aed"></span>Tag 17 + Array(4)</span>
+                                <span class="legend-chip"><span class="swatch" style="background:#4f46e5"></span>Protected {1:5}</span>
+                                <span class="legend-chip"><span class="swatch" style="background:#d97706"></span>CBOR Payload</span>
+                                <span class="legend-chip"><span class="swatch" style="background:#059669"></span>32B HMAC-SHA256 Tag</span>
+                            </div>
+                            <div class="hex-tape" id="cosePreviewTape"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3 class="card-title">RFC 8949 Token &amp; Byte-Offset Anatomy Table</h3>
+                    <span class="pill pill-slate" id="tokenCountBadge">0 tokens</span>
+                </div>
+                <div class="table-wrap scroll-table">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Offset</th>
+                                <th>Len</th>
+                                <th>Raw Hex</th>
+                                <th>Major Type</th>
+                                <th>AI (5-bit)</th>
+                                <th>Decoded Canonical Value</th>
+                            </tr>
+                        </thead>
+                        <tbody id="anatomyTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: COSE-MAC0 1-BIT WIRE TAMPER LAB -->
+        <section id="view-tamper" class="view-panel">
+            <div class="section-header">
+                <div>
+                    <div class="section-kicker">RFC 9052 §6.3 Constant-Time Authentication · qnx_ct_memeq()</div>
+                    <h2 class="section-title">Interactive COSE-MAC0 1-Bit Wire Tamper Test</h2>
+                    <p class="section-desc">Click any hex byte in the serialized Tag-17 COSE-MAC0 frame below to flip a single bit and observe instant constant-time HMAC-SHA256 rejection.</p>
+                </div>
+                <div class="preset-bar" style="margin-bottom:0">
+                    <button class="btn btn-danger" id="btnFlipProt">Flip 1 Bit in Protected Header</button>
+                    <button class="btn btn-danger" id="btnFlipPayload">Flip 1 Bit in Payload</button>
+                    <button class="btn btn-danger" id="btnFlipTag">Flip 1 Bit in HMAC Tag</button>
+                    <button class="btn btn-danger" id="btnTamperAad">Spoof External AAD</button>
+                    <button class="btn btn-emerald" id="btnRestoreFrame">Restore Authentic Frame</button>
+                </div>
+            </div>
+
+            <div id="tamperStatusBanner" class="status-banner">
+                <div class="status-main">
+                    <span class="status-dot"></span>
+                    <div>
+                        <div class="status-code" id="tamperStatusCode">AUTHENTICATED · QNX_COSE_OK</div>
+                        <div class="status-detail" id="tamperStatusDetail">All 32 HMAC-SHA256 tag bytes match in constant time (0 bit flips injected).</div>
+                    </div>
+                </div>
+                <div class="mono" id="tamperBitSummary">Flipped bits: 0</div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3 class="card-title">Clickable Serialized COSE-MAC0 Frame (click any byte to XOR-flip target bit)</h3>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <label class="mono" for="bitMaskSelect">Flip bit:</label>
+                        <select id="bitMaskSelect" class="text-input" style="width:auto;padding:4px 8px;">
+                            <option value="0" selected>bit 0 (0x01)</option>
+                            <option value="1">bit 1 (0x02)</option>
+                            <option value="2">bit 2 (0x04)</option>
+                            <option value="3">bit 3 (0x08)</option>
+                            <option value="4">bit 4 (0x10)</option>
+                            <option value="5">bit 5 (0x20)</option>
+                            <option value="6">bit 6 (0x40)</option>
+                            <option value="7">bit 7 (0x80)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="hex-tape" id="tamperHexGrid"></div>
+                    <div class="digest-compare">
+                        <div class="digest-box">
+                            <div class="kpi-label">Received Wire Tag (32 Bytes)</div>
+                            <div class="digest-hex" id="receivedTagHex">--</div>
+                        </div>
+                        <div class="digest-box">
+                            <div class="kpi-label">Recomputed HMAC-SHA256 over MAC_structure</div>
+                            <div class="digest-hex" id="expectedTagHex">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3 class="card-title">Tamper Event Log &amp; Byte Mutation Diff</h3>
+                    <span class="pill pill-slate" id="tamperAadLabel">Verify AAD: "qnx8-rt"</span>
+                </div>
+                <div class="card-body">
+                    <div id="tamperDiffList" class="mono" style="color:var(--ink-muted);">No mutations active. Click any byte tile above or use an attack preset button.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: RFC 8949 APPENDIX A & CBOR-BOMB FUZZ MATRIX -->
+        <section id="view-conformance" class="view-panel">
+            <div class="section-header">
+                <div>
+                    <div class="section-kicker">Official Standards Compliance &amp; Safety-Critical Fuzz Defense</div>
+                    <h2 class="section-title">RFC 8949 Appendix A, RFC 9052 COSE &amp; CBOR-Bomb Conformance Matrix</h2>
+                    <p class="section-desc">Live browser runner executing the exact same standards vectors and adversarial malformed DoS bombs enforced by our C99 <code>qnx_cbor_validate()</code> O(1)-stack engine.</p>
+                </div>
+                <button class="btn btn-primary" id="runMatrixBtn">Re-Run All 38 Live Vectors</button>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Vectors Executed</div>
+                    <div class="kpi-value indigo" id="mTotal">--</div>
+                    <div class="kpi-sub">Canonical + Crypto + Fuzz</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Vectors Passed</div>
+                    <div class="kpi-value emerald" id="mPassed">--</div>
+                    <div class="kpi-sub">100% deterministic match</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">RFC 8949 Appendix A</div>
+                    <div class="kpi-value emerald" id="mRfc8949">--</div>
+                    <div class="kpi-sub">Ints, Float16/32/64, Maps</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">RFC 4231 &amp; COSE mac0-01</div>
+                    <div class="kpi-value emerald" id="mCrypto">--</div>
+                    <div class="kpi-sub">SHA-256 + HMAC + Tag 17</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">CBOR-Bombs Blocked</div>
+                    <div class="kpi-value emerald" id="mBombs">--</div>
+                    <div class="kpi-sub">Depth &gt;16, Indef, Overlong</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3 class="card-title">Live Adversarial Hex Strict Validator Sandbox</h3>
+                    <div class="preset-bar" style="margin-bottom:0">
+                        <button class="btn btn-danger" data-fuzz="1805">Overlong Int (18 05)</button>
+                        <button class="btn btn-danger" data-fuzz="9f0102ff">Indef Array DoS (9f..ff)</button>
+                        <button class="btn btn-danger" data-fuzz="818181818181818181818181818181818100">Depth-17 Recursion Bomb</button>
+                        <button class="btn btn-danger" data-fuzz="9affffffff01">4GB Array-Length DoS</button>
+                        <button class="btn btn-danger" data-fuzz="62c0af">Invalid Overlong UTF-8</button>
+                        <button class="btn btn-emerald" data-fuzz="8181818181818181818181818181818100">Depth-16 Valid Boundary</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                        <input id="customHexInput" class="text-input" style="flex:1;min-width:260px;" value="9affffffff01" placeholder="Enter raw CBOR hex bytes...">
+                        <span class="pill pill-crimson" id="customHexResult">QNX_CBOR_ERR_TRUNCATED</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2-eq">
+                <div class="card">
+                    <div class="card-head">
+                        <h3 class="card-title">RFC 8949 Appendix A + RFC 4231 + COSE WG Vectors</h3>
+                        <span class="pill pill-emerald" id="validSuiteBadge">PASS</span>
+                    </div>
+                    <div class="table-wrap scroll-table" style="max-height:380px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Vector</th><th>Spec</th><th>Wire / Tag Hex</th><th>Status</th></tr>
+                            </thead>
+                            <tbody id="rfcVectorsTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <h3 class="card-title">Adversarial Malformed &amp; CBOR-Bomb Rejection Corpus</h3>
+                        <span class="pill pill-emerald" id="bombSuiteBadge">ALL BLOCKED</span>
+                    </div>
+                    <div class="table-wrap scroll-table" style="max-height:380px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Attack Vector</th><th>Malformed Hex</th><th>Expected / Actual Error</th><th>Result</th></tr>
+                            </thead>
+                            <tbody id="bombVectorsTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: NATIVE C11 BENCHMARKS & QNX MSGSENDV -->
+        <section id="view-bench" class="view-panel">
+            <div class="section-header">
+                <div>
+                    <div class="section-kicker">Real Native MSVC C11 (/W4 /WX /O2) Measurements · 50,000 Packets / Workload</div>
+                    <h2 class="section-title">Native C11 Latency, Throughput &amp; QNX 8.0 <code>MsgSendv</code> Comparison</h2>
+                    <p class="section-desc">Direct hardware measurements exported from <code>cbor_cli_bench.exe</code> (zero mocks, <code>0</code> heap bytes allocated across 150,000 live telemetry iterations).</p>
+                </div>
+                <span class="pill pill-emerald" id="benchChecksBadge">166/166 Native C11 Checks PASS</span>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Peak CBOR Encode</div>
+                    <div class="kpi-value indigo" id="bPeakNs">--</div>
+                    <div class="kpi-sub" id="bPeakMbs">-- MB/s sustained</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Max Speedup vs JSON</div>
+                    <div class="kpi-value emerald" id="bMaxSpeedup">--</div>
+                    <div class="kpi-sub">vs native C <code>snprintf</code></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Wire Size Reduction</div>
+                    <div class="kpi-value emerald" id="bSavingsRange">--</div>
+                    <div class="kpi-sub">COSE-MAC0 still &lt; JSON!</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">COSE-MAC0 + IPC SG</div>
+                    <div class="kpi-value amber" id="bIpcNs">--</div>
+                    <div class="kpi-sub">Streaming HMAC-SHA256</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Heap Bytes / 50k Ops</div>
+                    <div class="kpi-value emerald">0 B</div>
+                    <div class="kpi-sub">Zero <code>malloc</code> / Zero GC</div>
+                </div>
+            </div>
+
+            <div class="grid-2-eq">
+                <div class="card">
+                    <div class="card-head">
+                        <h3 class="card-title">Wire Size Comparison: JSON vs Canonical CBOR vs Authenticated COSE-MAC0</h3>
+                        <span class="pill pill-emerald">COSE-MAC0 &lt; Unauth JSON</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="sizeChartHost"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <h3 class="card-title">Native C11 Encode Latency (ns/op — Lower is Better)</h3>
+                        <span class="pill pill-indigo" id="speedupRangePill">--</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="latencyChartHost"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3 class="card-title">Complete Native C11 Benchmark Table (50,000 Iterations / Workload)</h3>
+                    <span class="mono">benchmarks/native_c11_bench.json</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>QNX Telemetry Workload</th>
+                                <th>JSON (B)</th>
+                                <th>CBOR (B)</th>
+                                <th>Savings</th>
+                                <th>COSE (B)</th>
+                                <th>JSON Enc (ns)</th>
+                                <th>CBOR Enc (ns)</th>
+                                <th>CBOR Speed</th>
+                                <th>CBOR Val (ns)</th>
+                                <th>COSE Seal (ns)</th>
+                                <th>COSE Open (ns)</th>
+                                <th>IPC SG (ns)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="benchTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3 class="card-title">QNX Neutrino 8.0 Zero-Copy 4-Part Scatter-Gather <code>MsgSendv(coid, siov, 4, riov, 2)</code></h3>
+                    <span class="pill pill-emerald">0 Payload Copies · Single Kernel Trap</span>
+                </div>
+                <div class="card-body">
+                    <p style="margin:0 0 8px 0;color:var(--ink-muted);font-size:13px;">Instead of allocating a staging buffer and copying serialized telemetry twice, <code>qnx_ipc_msgsendv_cose()</code> streams the RFC 9052 <code>MAC_structure</code> directly into HMAC-SHA256 and hands QNX's microkernel a 4-entry <code>iov_t</code> scatter-gather vector pointing directly at the caller's CBOR buffer:</p>
+                    <div class="sg-diagram">
+                        <div class="sg-slot">
+                            <div class="sg-idx">siov[0] · 16 Bytes</div>
+                            <div class="sg-title">Fixed Wire Header</div>
+                            <div class="sg-meta">magic="QCB8" · ver=1<br>flags · seq_no · cose_len</div>
+                        </div>
+                        <div class="sg-slot crypto">
+                            <div class="sg-idx">siov[1] · 9–76 Bytes</div>
+                            <div class="sg-title">COSE_Mac0 Prefix</div>
+                            <div class="sg-meta">0xD1 0x84 · h'a10105'<br>unprot map · bstr hdr</div>
+                        </div>
+                        <div class="sg-slot zero-copy">
+                            <div class="sg-idx">siov[2] · N Bytes (ZERO COPY)</div>
+                            <div class="sg-title">Caller CBOR Payload</div>
+                            <div class="sg-meta">Direct pointer to caller buffer<br>Never copied before trap!</div>
+                        </div>
+                        <div class="sg-slot crypto">
+                            <div class="sg-idx">siov[3] · 34 Bytes</div>
+                            <div class="sg-title">HMAC-SHA256 Tail</div>
+                            <div class="sg-meta">0x58 0x20 + 32B Tag<br>Scrubbed after MsgSendv</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: QNX 8.0 PORT & DROP-IN INTEGRATION GUIDE -->
+        <section id="view-port" class="view-panel">
+            <div class="section-header">
+                <div>
+                    <div class="section-kicker">QNX Software Development Platform 8.0 · qnx-ports Packaging</div>
+                    <h2 class="section-title">QNX Neutrino 8.0 Port &amp; Drop-In Developer Integration Guide</h2>
+                    <p class="section-desc">Zero external dependencies, C99 strict compilation, CMake cross-toolchains for <code>x86_64</code> and <code>aarch64le</code>, <code>pkg-config</code>, and ready-to-use QNX IPC snippets.</p>
+                </div>
+                <span class="pill pill-indigo">qcc -Vgcc_ntox86_64 · -Vgcc_ntoaarch64le</span>
+            </div>
+
+            <div class="grid-2-code">
+                <div class="card">
+                    <div class="card-head">
+                        <h3 class="card-title">Build, Cross-Compile &amp; Integration Snippets</h3>
+                        <button class="btn" id="copySnippetBtn">Copy Snippet</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="code-tabs" id="codeTabs">
+                            <button class="btn active" data-snippet="buildsh">qnx-port/build.sh</button>
+                            <button class="btn" data-snippet="qcc">Direct qcc + pkg-config</button>
+                            <button class="btn" data-snippet="cmake">CMake Toolchain</button>
+                            <button class="btn" data-snippet="client">QNX MsgSendv Client (C99)</button>
+                            <button class="btn" data-snippet="server">QNX MsgReceivev Server (C99)</button>
+                        </div>
+                        <pre class="code-block" id="snippetPre"></pre>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 class="card-title">QNX 8.0 Safety-Critical Engineering Guarantees</h3>
+                            <span class="pill pill-emerald">MISRA-Friendly C99</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>Property</th><th>Guarantee</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><strong>Heap Allocation</strong></td><td class="mono">0 calls to malloc/calloc/realloc/free</td></tr>
+                                    <tr><td><strong>Recursion / Stack</strong></td><td class="mono">0 recursion; iterative O(1) stack ≤ 16 depth</td></tr>
+                                    <tr><td><strong>Compiler Strictness</strong></td><td class="mono">0 warnings: MSVC /W4 /WX &amp; qcc -Wall -Wextra -Werror</td></tr>
+                                    <tr><td><strong>Math Library</strong></td><td class="mono">No -lm needed (pure IEEE-754 bit conversion)</td></tr>
+                                    <tr><td><strong>Side-Channel Defense</strong></td><td class="mono">Constant-time qnx_ct_memeq() + qnx_secure_zero()</td></tr>
+                                    <tr><td><strong>QNX IPC Transport</strong></td><td class="mono">Native MsgSendv/MsgReceivev/MsgReplyv (4× iov_t)</td></tr>
+                                    <tr><td><strong>Replay Defense</strong></td><td class="mono">Monotonic uint32_t seq_no header validation</td></tr>
+                                    <tr><td><strong>External Deps</strong></td><td class="mono">None (FIPS 180-4 SHA-256 &amp; HMAC built-in)</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 class="card-title">Port Package Layout (<code>qnx-port/</code>)</h3>
+                            <span class="pill pill-slate">SDP 8.0 Ready</span>
+                        </div>
+                        <div class="card-body">
+                            <pre class="code-block" style="font-size:11.5px;">libqnx-cbor-rt/
+├── c/include/
+│   ├── qnx_cbor_rt.h       # RFC 8949 canonical enc/dec + validator
+│   ├── qnx_cose_mac0.h     # SHA-256, HMAC-SHA256, RFC 9052 Tag 17
+│   └── qnx_ipc_bridge.h    # QNX 8.0 MsgSendv/MsgReceivev iov_t API
+├── c/src/                  # Zero-alloc pure C99 sources + C11 CLI
+└── qnx-port/
+    ├── CMakeLists.txt      # Static (.a), Shared (.so), CLI targets
+    ├── build.sh            # Cross-builds x86_64 &amp; aarch64le + stages
+    ├── cmake/qnx8_x86_64.cmake &amp; qnx8_aarch64.cmake
+    ├── libqnx-cbor-rt.pc   # pkg-config flags for QNX SDP 8.0
+    └── qnx_port_manifest.yaml</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer-bar">
+        <div><strong>libqnx-cbor-rt v1.0.0</strong> · Open-Source MIT C99 Library &amp; QNX Neutrino 8.0 Port · Author: Ngo Minh Tam</div>
+        <div class="mono">RFC 8949 · RFC 9052 · FIPS 180-4 · RFC 2104/4231 · QNX SDP 8.0</div>
+    </footer>
+
+    <script src="./cbor_rt.js"></script>
+    <script src="./bench_data.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+prefix=/usr/local
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include/qnx-cbor-rt
+
+Name: libqnx-cbor-rt
+Description: Zero-Allocation Canonical RFC 8949 CBOR & RFC 9052 COSE-MAC0 (HMAC-SHA256) + QNX 8.0 MsgSendv IPC Bridge
+Version: 1.0.0
+URL: https://github.com/ngominhtam1998/libqnx-cbor-rt
+Libs: -L${libdir} -lqnx-cbor-rt
+Cflags: -I${includedir}

@@ -1,0 +1,45 @@
+schema_version: 1
+port:
+  name: libqnx-cbor-rt
+  version: 1.0.0
+  license: MIT
+  category: serialization-and-ipc-security
+  summary: >
+    Zero-allocation canonical RFC 8949 CBOR & RFC 9052 COSE-MAC0 (HMAC-SHA256)
+    C99 library with native QNX Neutrino 8.0 zero-copy scatter-gather MsgSendv
+    (iov_t) IPC bridge.
+  homepage: https://github.com/ngominhtam1998/libqnx-cbor-rt
+  docs_url: https://ngominhtam1998.github.io/libqnx-cbor-rt/
+  maintainer:
+    name: Ngo Minh Tam
+    email: ngominhtam1998@gmail.com
+qnx:
+  sdp_version: "8.0"
+  architectures:
+    - arch: x86_64
+      compiler_target: gcc_ntox86_64
+      toolchain_file: cmake/qnx8_x86_64.cmake
+    - arch: aarch64le
+      compiler_target: gcc_ntoaarch64le
+      toolchain_file: cmake/qnx8_aarch64.cmake
+  dependencies: []
+  system_headers:
+    - sys/neutrino.h
+    - sys/netmgr.h
+  runtime_properties:
+    heap_allocations: 0
+    max_cbor_nesting_depth: 16
+    c_standard: C99
+    constant_time_mac_verify: true
+artifacts:
+  libraries:
+    - libqnx-cbor-rt.a
+    - libqnx-cbor-rt.so.1.0.0
+  headers:
+    - include/qnx-cbor-rt/qnx_cbor_rt.h
+    - include/qnx-cbor-rt/qnx_cose_mac0.h
+    - include/qnx-cbor-rt/qnx_ipc_bridge.h
+  pkgconfig:
+    - lib/pkgconfig/libqnx-cbor-rt.pc
+  binaries:
+    - bin/qnx-cbor-cli-bench

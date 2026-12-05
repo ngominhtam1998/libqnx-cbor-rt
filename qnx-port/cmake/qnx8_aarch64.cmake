@@ -1,0 +1,33 @@
+# QNX Software Development Platform 8.0 Toolchain File — aarch64le (ARM64)
+# Usage:
+#   source ~/qnx800/qnxsdp-env.sh
+#   cmake -S qnx-port -B build-aarch64le -DCMAKE_TOOLCHAIN_FILE=qnx-port/cmake/qnx8_aarch64.cmake
+
+set(CMAKE_SYSTEM_NAME QNX)
+set(CMAKE_SYSTEM_VERSION 8.0)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+
+if(NOT DEFINED ENV{QNX_HOST} OR NOT DEFINED ENV{QNX_TARGET})
+    message(FATAL_ERROR "QNX_HOST and QNX_TARGET must be set. Source qnxsdp-env.sh first.")
+endif()
+
+set(QNX_ARCH "aarch64le")
+set(QNX_COMPILER_TARGET "gcc_ntoaarch64le")
+
+set(CMAKE_C_COMPILER   "$ENV{QNX_HOST}/usr/bin/qcc")
+set(CMAKE_CXX_COMPILER "$ENV{QNX_HOST}/usr/bin/q++")
+set(CMAKE_AR           "$ENV{QNX_HOST}/usr/bin/ntoaarch64-ar" CACHE FILEPATH "QNX Archiver")
+set(CMAKE_RANLIB       "$ENV{QNX_HOST}/usr/bin/ntoaarch64-ranlib" CACHE FILEPATH "QNX Ranlib")
+
+set(CMAKE_C_COMPILER_TARGET   "${QNX_COMPILER_TARGET}")
+set(CMAKE_CXX_COMPILER_TARGET "${QNX_COMPILER_TARGET}")
+
+set(CMAKE_C_FLAGS_INIT   "-V${QNX_COMPILER_TARGET} -D_QNX_SOURCE")
+set(CMAKE_CXX_FLAGS_INIT "-V${QNX_COMPILER_TARGET} -D_QNX_SOURCE")
+
+set(CMAKE_SYSROOT "$ENV{QNX_TARGET}/${QNX_ARCH}")
+set(CMAKE_FIND_ROOT_PATH "$ENV{QNX_TARGET}/${QNX_ARCH}")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)

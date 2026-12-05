@@ -1,0 +1,28 @@
+# Build outputs
+build/
+out/
+*.exe
+*.obj
+*.o
+*.a
+*.so
+*.dll
+*.lib
+*.pdb
+*.ilk
+*.exp
+
+# Temp video / render scratch & large release binaries (attached to GitHub Releases)
+_render_tmp/
+frames_*/
+clips/
+audio/
+*.wav
+*.mp3
+video_raw.mp4
+media/*.mp4
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
